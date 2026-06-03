@@ -1,0 +1,143 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User profile containing gaming records, calculated Elo, and win rates.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase authentication unique identifier."
+        },
+        "username": {
+          "type": "string",
+          "description": "User chosen nickname."
+        },
+        "elo": {
+          "type": "integer",
+          "description": "Dynamic chess-equivalent Elo rating."
+        },
+        "winRate": {
+          "type": "number",
+          "description": "Win rate percentage of the player across matches."
+        },
+        "wins": {
+          "type": "integer",
+          "description": "Total games won."
+        },
+        "losses": {
+          "type": "integer",
+          "description": "Total games lost."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when this player joined."
+        }
+      },
+      "required": ["uid", "username", "elo", "winRate", "wins", "losses"]
+    },
+    "Room": {
+      "title": "Game Room",
+      "description": "A live, real-time board game room hosting a match between online players.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "description": "Unique alphanumeric 6-character code for this room."
+        },
+        "gameId": {
+          "type": "string",
+          "description": "The selected game (e.g., chess, checkers, reversi, connect4)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["waiting", "playing", "finished"],
+          "description": "Active state of the matching process."
+        },
+        "hostId": {
+          "type": "string",
+          "description": "Player ID who created the room."
+        },
+        "hostName": {
+          "type": "string",
+          "description": "Nickname of the host player."
+        },
+        "guestId": {
+          "type": "string",
+          "description": "Player representation of the opponent."
+        },
+        "guestName": {
+          "type": "string",
+          "description": "Nickname of the opponent."
+        },
+        "boardState": {
+          "type": "string",
+          "description": "Serialized board representation as FEN or simple string configuration."
+        },
+        "turn": {
+          "type": "string",
+          "description": "The ID of the player whose turn it currently is."
+        },
+        "winner": {
+          "type": "string",
+          "description": "The ID of the player who won, or null."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Relativistic server time updated on every single move."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation time of this game lobby."
+        }
+      },
+      "required": ["roomId", "gameId", "status", "hostId", "hostName", "boardState", "turn"]
+    },
+    "Commentary": {
+      "title": "Quantum Narrator Logs",
+      "description": "Live AI commentary log generated per-move to describe game dynamics.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique log identity."
+        },
+        "roomId": {
+          "type": "string",
+          "description": "Associated game room code."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Relativized event time."
+        },
+        "latencyText": {
+          "type": "string",
+          "description": "Simulated latency display (e.g. [1.2s])."
+        },
+        "text": {
+          "type": "string",
+          "description": "The computed narrator text."
+        }
+      },
+      "required": ["id", "timestamp", "text"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Collection of user game history and performance score sheets."
+    },
+    "/rooms/{roomId}": {
+      "schema": "Room",
+      "description": "Live board game rooms for real-time move synchronizations."
+    },
+    "/commentaries/{commentaryId}": {
+      "schema": "Commentary",
+      "description": "Live game commentary streams."
+    }
+  }
+}

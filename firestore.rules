@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Common helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Rules for Users collection
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && userId == request.auth.uid && isValidUser(incoming());
+      allow update: if isSignedIn() && userId == request.auth.uid && isValidUser(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['elo', 'winRate', 'wins', 'losses', 'username'])
+      );
+      allow delete: if false;
+    }
+
+    function isValidUser(data) {
+      return data.uid is string &&
+             data.username is string && data.username.size() >= 2 && data.username.size() <= 32 &&
+             data.elo is int && data.elo >= 100 && data.elo <= 5000 &&
+             data.winRate is float || data.winRate is int &&
+             data.wins is int && data.wins >= 0 &&
+             data.losses is int && data.losses >= 0;
+    }
+
+    // Rules for game Rooms
+    match /rooms/{roomId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(roomId) && incoming().hostId == request.auth.uid && isValidRoom(incoming());
+      
+      allow update: if isSignedIn() && isValidRoom(incoming()) && (
+        // Action 1: Guest Joining the Room
+        (isJoinAction() && incoming().diff(existing()).affectedKeys().hasOnly(['guestId', 'guestName', 'status', 'updatedAt'])) ||
+        // Action 2: Making a Move
+        (isMoveAction() && incoming().diff(existing()).affectedKeys().hasOnly(['boardState', 'turn', 'status', 'winner', 'updatedAt']))
+      );
+      allow delete: if isSignedIn() && existing().hostId == request.auth.uid;
+    }
+
+    function isJoinAction() {
+      return existing().status == 'waiting' && incoming().status == 'playing' && incoming().guestId == request.auth.uid;
+    }
+
+    function isMoveAction() {
+      return existing().status == 'playing' && (
+        request.auth.uid == existing().hostId || request.auth.uid == existing().guestId
+      );
+    }
+
+    function isValidRoom(data) {
+      return data.roomId is string && data.roomId.size() <= 10 &&
+             data.gameId is string && data.gameId.size() <= 32 &&
+             data.status is string && (data.status == 'waiting' || data.status == 'playing' || data.status == 'finished') &&
+             data.hostId is string && data.hostId.size() <= 128 &&
+             data.hostName is string && data.hostName.size() <= 32 &&
+             data.boardState is string && data.boardState.size() <= 5000 &&
+             data.turn is string;
+    }
+
+    // Rules for AI commentaries
+    match /commentaries/{commentaryId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidCommentary(incoming());
+      allow update, delete: if false;
+    }
+
+    function isValidCommentary(data) {
+      return data.id is string &&
+             data.text is string && data.text.size() <= 5000;
+    }
+  }
+}

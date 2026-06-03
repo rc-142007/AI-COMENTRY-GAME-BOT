@@ -1,0 +1,6 @@
+{
+  "name": "Omniboard Engine",
+  "description": "Multi-game board game platform with an elegant Bento Grid layout, active AI bots, real-time multiplayer lobbies, and an intelligent live feedback commentary narrator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
